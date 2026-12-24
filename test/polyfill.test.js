@@ -23,7 +23,10 @@ const nativeTS = Array.prototype.toSorted;   delete Array.prototype.toSorted
 const nativeTR = Array.prototype.toReversed; delete Array.prototype.toReversed
 const nativeW  = Array.prototype.with;       delete Array.prototype.with
 const nativeWF = String.prototype.isWellFormed; delete String.prototype.isWellFormed
+const nativeCP = URL.canParse; delete URL.canParse
+const nativeUP = URL.parse;    delete URL.parse
 assert.equal(typeof AbortSignal.any, 'undefined', 'test setup: AbortSignal.any must be absent')
+assert.equal(typeof URL.canParse, 'undefined', 'test setup: URL.canParse must be absent')
 
 new Function('window', source)(fakeWindow)   // installs the polyfill + registers the plugin
 
@@ -107,10 +110,28 @@ check('String.prototype.isWellFormed 已安装', typeof String.prototype.isWellF
   check('isWellFormed 孤立代理项为 false', '\uD800'.isWellFormed() === false)
 }
 
+check('URL.canParse 已安装', typeof URL.canParse === 'function')
+check('URL.parse 已安装', typeof URL.parse === 'function')
+{
+  check('canParse 绝对 URL 为 true', URL.canParse('https://example.com/a') === true)
+  check('canParse 相对 URL + base 为 true', URL.canParse('/a', 'https://example.com/') === true)
+  check('canParse 相对 URL 无 base 为 false', URL.canParse('/a') === false)
+  check('canParse 非法串为 false', URL.canParse('not a url') === false)
+  check('canParse 非法 base 为 false', URL.canParse('/a', 'not a base') === false)
+  check('canParse 接受 URL 对象', URL.canParse(new URL('https://example.com/')) === true)
+  const parsed = URL.parse('https://example.com/a?b=1')
+  check('parse 返回 URL 实例', parsed instanceof URL && parsed.href === 'https://example.com/a?b=1')
+  check('parse 支持 base', URL.parse('/a', 'https://example.com/')?.href === 'https://example.com/a')
+  check('parse 非法串返回 null', URL.parse('not a url') === null)
+  check('parse 非法 base 返回 null', URL.parse('/a', 'not a base') === null)
+}
+
 try { if (nativeTS) Array.prototype.toSorted = nativeTS } catch (e) {}
 try { if (nativeTR) Array.prototype.toReversed = nativeTR } catch (e) {}
 try { if (nativeW) Array.prototype.with = nativeW } catch (e) {}
 try { if (nativeWF) String.prototype.isWellFormed = nativeWF } catch (e) {}
+try { if (nativeCP) URL.canParse = nativeCP } catch (e) {}
+try { if (nativeUP) URL.parse = nativeUP } catch (e) {}
 if (native) AbortSignal.any = native
 try { if (nativeWR) Promise.withResolvers = nativeWR } catch (e) {}
 try { if (nativeOG) Object.groupBy = nativeOG } catch (e) {}

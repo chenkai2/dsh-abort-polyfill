@@ -22,6 +22,15 @@ DSH 0.2.1 的浏览器端 RPC 客户端会用这个 API：
 比任何插件的 factory 都早，也比工作区这类懒加载视图早。所以 polyfill 写在
 `lib/client.js` **文件体里（factory 之外）** 就一定先于 gateway client 的第一次调用 —— 这是本插件的全部要点。
 
+## 已补齐的 API
+
+- `AbortSignal.any`（Safari 17.4）
+- `Promise.withResolvers`、`Object.groupBy`、`Map.groupBy`、`Set.prototype` 的集合方法（Safari 17.4 / 17.0）
+- `Array.prototype.toSorted / toReversed / with`、`String.prototype.isWellFormed`
+- `URL.canParse`（Safari 17.0）、`URL.parse`（Safari 18）：缺 `URL.canParse` 时，
+  markdown 渲染的 `parseFileLink()` 会抛 `TypeError: URL.canParse is not a function`，
+  `conversation.chat.node` Slot 被错误边界吞成空节点 —— assistant 正文（含每轮总结）整段不显示、只剩行距。
+
 ## 安装
 
 ```bash
