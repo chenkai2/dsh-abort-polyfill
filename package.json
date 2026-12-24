@@ -1,6 +1,6 @@
 {
   "name": "dsh-abort-polyfill",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "DSH client plugin: install AbortSignal.any, Promise.withResolvers, URL.canParse and other Safari 17-era APIs before other client plugins load (older iOS WebKit).",
   "type": "module",
   "main": "lib/index.js",
