@@ -30,6 +30,11 @@ DSH 0.2.1 的浏览器端 RPC 客户端会用这个 API：
 - `URL.canParse`（Safari 17.0）、`URL.parse`（Safari 18）：缺 `URL.canParse` 时，
   markdown 渲染的 `parseFileLink()` 会抛 `TypeError: URL.canParse is not a function`，
   `conversation.chat.node` Slot 被错误边界吞成空节点 —— assistant 正文（含每轮总结）整段不显示、只剩行距。
+- **CSS anchor positioning 兜底**（Safari / iOS < 26）：模型选择弹层（`[data-model-menu]`）与通用 Menu 弹层
+  （`[data-anchor-side]`）依赖 `position-anchor` / `position-area` / `anchor()` 贴在触发按钮上。
+  老内核丢弃这些声明后，`position: fixed` 的弹层退到 body 末尾的静态位置（在屏幕底部之外 / 被 composer 挡住），
+  表现为「点了选择模型弹层不出来」。兜底只在 `CSS.supports('position-anchor', …)` 为假时启用：
+  按触发按钮的 `getBoundingClientRect()` 复刻上方/下方/左右翻转与视口夹取，并在弹层或按钮尺寸变化时重排。
 
 ## 安装
 

@@ -138,6 +138,60 @@ try { if (nativeOG) Object.groupBy = nativeOG } catch (e) {}
 try { if (nativeMG) Map.groupBy = nativeMG } catch (e) {}
 try { if (nativeU) Set.prototype.union = nativeU } catch (e) {}
 
+// ---- CSS anchor positioning fallback（Safari / iOS < 26） ----
+{
+  const makeCard = (attrs, size) => {
+    const values = {}
+    const map = { ...attrs }
+    return {
+      values,
+      id: attrs.id ?? '',
+      style: { setProperty(name, value) { values[name] = value } },
+      offsetWidth: size[0], offsetHeight: size[1],
+      isConnected: true,
+      hasAttribute: name => name in map,
+      getAttribute: name => map[name] ?? null,
+      setAttribute: (name, value) => { map[name] = value },
+      contains: () => false,
+    }
+  }
+  const makeAnchor = rect => ({ isConnected: true, getBoundingClientRect: () => ({ ...rect }) })
+  const modelCard = makeCard({ id: 'm-menu', 'data-model-menu': '' }, [240, 110])
+  const genericCard = makeCard({ id: 'g-menu', 'data-anchor-side': 'bottom', 'data-anchor-align': 'start' }, [175, 190])
+  const anchors = {
+    'm-menu': makeAnchor({ left: 265, top: 776, right: 311, bottom: 804 }),
+    'g-menu': makeAnchor({ left: 314, top: 11, right: 342, bottom: 39 }),
+  }
+  const doc = {
+    readyState: 'complete',
+    documentElement: { clientWidth: 390, clientHeight: 844 },
+    addEventListener() {},
+    querySelectorAll: () => [modelCard, genericCard],
+    querySelector: (selector) => anchors[/aria-controls~="(.+)"/.exec(selector)?.[1]] ?? null,
+  }
+  const win = {
+    __ModuleLoader__: { load() {} },
+    innerWidth: 390, innerHeight: 844,
+    addEventListener() {}, visualViewport: undefined,
+    requestAnimationFrame: (fn) => { fn(); return 1 },
+  }
+  const fallbackRun = new Function('window', 'document', 'CSS', source)
+  fallbackRun(win, doc, { supports: () => false })
+  check('anchor fallback: 模型弹层重排到触发按钮上方并右对齐',
+    modelCard.values.left === '71px' && modelCard.values.top === '658px', JSON.stringify(modelCard.values))
+  check('anchor fallback: 模型弹层带兜底标记', modelCard.hasAttribute('data-dsh-anchor-fallback'))
+  check('anchor fallback: 通用菜单贴到触发按钮下方并夹进视口',
+    genericCard.values.top === '43px' && genericCard.values.left === '203px', JSON.stringify(genericCard.values))
+  check('anchor fallback: 清掉旧内核不认识的 anchor 声明并设 fixed',
+    modelCard.values.position === 'fixed' && modelCard.values['position-anchor'] === 'none')
+
+  const modernCard = makeCard({ id: 'm-menu', 'data-model-menu': '' }, [240, 110])
+  const modernDoc = { ...doc, querySelectorAll: () => [modernCard] }
+  fallbackRun({ ...win, __ModuleLoader__: { load() {} } }, modernDoc, { supports: () => true })
+  check('anchor fallback: 原生支持 position-anchor 时完全不介入',
+    Object.keys(modernCard.values).length === 0 && !modernCard.hasAttribute('data-dsh-anchor-fallback'))
+}
+
 console.log('')
 if (fail > 0) { console.error(`polyfill tests FAILED (${fail})`); process.exit(1) }
 console.log(`polyfill tests passed (${pass} checks, ran the shipped lib/client.js)`)
